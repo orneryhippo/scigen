@@ -1,35 +1,32 @@
-# Use a base image with prerequisites for perlbrew
-FROM ubuntu:20.04
+# Python 3.11 slim base – no Perl required
+FROM python:3.11-slim
 
-# Install system dependencies for perlbrew
-RUN apt-get update && apt-get install -y \
-    build-essential \
-    curl \
-    git \
-    libssl-dev \
-    wget
-
-# Install perlbrew
-RUN curl -L https://install.perlbrew.pl | bash
-
-# Add perlbrew to PATH
-ENV PATH=$HOME/perl5/perlbrew/bin:$PATH
-
-# Install a specific Perl version with perlbrew (adjust as needed)
-RUN perlbrew install perl-5.32
-RUN perlbrew switch perl-5.32
+# Install system tools needed by the optional LaTeX/graphviz/gnuplot pipeline
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    texlive-latex-base \
+    texlive-latex-extra \
+    texlive-bibtex-extra \
+    bibtex2html \
+    dvipng \
+    ghostscript \
+    gnuplot \
+    graphviz \
+    inkscape \
+    imagemagick \
+    && rm -rf /var/lib/apt/lists/*
 
 # Set the working directory inside the container
 WORKDIR /usr/src/app
 
-# Copy the Perl application files into the container
+# Copy application files
 COPY . .
 
-# Install dependencies using cpanm (now using perlbrew's Perl)
-RUN cpanm --installdeps .
+# No third-party Python packages are required for the core library;
+# add a requirements.txt if you introduce any.
+# RUN pip install --no-cache-dir -r requirements.txt
 
-# Expose the port on which the Perl website will run (adjust as needed)
-EXPOSE 8080
+# Expose the scigend daemon port
+EXPOSE 4724
 
-# Command to start the Perl website (adjust as needed)
-CMD ["perl", "scigen.pl"]  
+# Default command: run the CLI on stdin with the standard rules file
+CMD ["python", "scigen_cli.py", "--filename", "scirules.in"]
